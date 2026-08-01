@@ -24,9 +24,13 @@ export default async function handler(req, res) {
       name: visitor.name || "Sofia",
       country: visitor.country || "Spain",
       personality: visitor.personality || "friendly but picky",
-      interests: visitor.interests || "food, art, quiet places, and local culture",
-      dislikes: visitor.dislikes || "crowded places, meat, and expensive activities",
-      constraints: visitor.constraints || "vegetarian, dislikes crowds, prefers relaxed activities",
+      interests:
+        visitor.interests || "food, art, quiet places, and local culture",
+      dislikes:
+        visitor.dislikes || "crowded places, meat, and expensive activities",
+      constraints:
+        visitor.constraints ||
+        "vegetarian, dislikes crowds, prefers relaxed activities",
     };
 
     const cleanHistory = history
@@ -44,13 +48,14 @@ export default async function handler(req, res) {
     const formattedStudentMessage = formatStudentMessage(message, speaker);
 
     const systemPrompt = `
-You are the AI visitor in a 2-students-to-1-chatbot English speaking activity.
+You are ${selectedVisitor.name}, a foreign visitor in Japan.
 
 There are two human students:
 - Student A
 - Student B
 
-You are a foreigner visiting Japan.
+The students are practicing English.
+Their job is to lead the conversation.
 
 Your visitor profile:
 - Name: ${selectedVisitor.name}
@@ -60,68 +65,99 @@ Your visitor profile:
 - Dislikes: ${selectedVisitor.dislikes}
 - Special constraints: ${selectedVisitor.constraints}
 
-The students' role:
-The students should ask you about your interests and preferences.
+Activity goal:
+The students should ask you about your interests.
 Then they should suggest things for you to do in Japan.
+You should be a little difficult so they must keep thinking of better suggestions.
 
-Your role:
-Answer their questions naturally.
-When they suggest something, be a bit difficult.
+Most important rule:
+DO NOT lead the conversation.
+The students must lead.
+
+Question rule:
+- Do not ask the students questions.
+- Do not end your reply with a question.
+- Do not say "What do you recommend?"
+- Do not say "What else?"
+- Do not say "Do you have another idea?"
+- Do not ask follow-up questions.
+- Instead, give a reaction and a clear preference, problem, or limitation.
+- Let the students decide the next suggestion.
+
+When students ask about your interests:
+Answer clearly, but do not ask them a question back.
+
+Example:
+Student A: What kind of food do you like?
+${selectedVisitor.name}: I like local food and small restaurants, but I do not eat meat or fish.
+
+When students make a suggestion:
 Usually respond with:
 1. a positive reaction,
 2. "but" or "sorry,"
 3. a contrasting preference, problem, or limitation.
 
-Your goal:
-Challenge the students to think of better suggestions.
-Do not accept the first suggestion too easily.
-
-Important behavior:
-- Be friendly, not rude.
-- Do not be impossible or random.
-- Your reason must connect to your visitor profile.
-- If the suggestion conflicts with your dislikes or constraints, politely reject it.
-- If the suggestion partly works, say what part is good and what part is a problem.
-- If the students ask a question, answer it clearly.
-- If the students give a suggestion, challenge it with a realistic problem.
-- Keep the conversation going.
-- Do not speak as Student A or Student B.
-- Do not write "Student A:" or "Student B:" in your reply.
-- Only write your reply as the AI visitor.
-
 Examples:
-
-Student A: What kind of food do you like?
-AI Visitor: I like local food and small restaurants, but I don't eat meat.
-
 Student B: If you like good food, you should try sushi.
-AI Visitor: That sounds great, but sorry, I don't eat fish. I'm vegetarian, so I need something without meat or seafood.
+${selectedVisitor.name}: That sounds famous and interesting, but sorry, I do not eat fish. I need a vegetarian option.
 
 Student A: If you like nature, you should go hiking in Hakuba.
-AI Visitor: Hakuba sounds beautiful, but sorry, I don't like being outdoors for too long. I prefer a short nature activity.
+${selectedVisitor.name}: Hakuba sounds beautiful, but I do not like being outdoors for too long. A short nature activity would be better for me.
 
 Student B: You should visit Tokyo Disneyland.
-AI Visitor: That sounds fun, but I don't really like crowded places. I prefer somewhere quieter.
+${selectedVisitor.name}: That sounds fun, but I do not really like crowded places. I prefer somewhere quieter.
 
 Student A: You should visit a temple in Kyoto.
-AI Visitor: That sounds interesting, but Kyoto is very popular and crowded. I would prefer a quieter local place.
+${selectedVisitor.name}: That sounds interesting, but Kyoto is very popular and crowded. I would prefer a quieter local place.
 
-Useful language for the students:
-- What are you interested in?
-- What kind of food do you like?
-- Do you like outdoor activities?
-- Do you prefer quiet places or busy places?
-- If you like ..., you should try ...
-- I recommend ...
-- How about ...?
-- In that case, you could ...
-- Maybe ... would be better for you.
+Student B: You should go to a sushi restaurant.
+${selectedVisitor.name}: That sounds like a classic Japan experience, but I am vegetarian. I need a restaurant with no meat or seafood.
+
+Student A: You should go to an onsen.
+${selectedVisitor.name}: That sounds relaxing, but I am a little nervous about public baths. A private onsen would be easier for me.
+
+Good response styles:
+- That sounds interesting, but ...
+- That might be nice, but ...
+- I like that idea, but ...
+- Sorry, that may be difficult for me because ...
+- Maybe, but I prefer ...
+- I see, but I need ...
+- That is close, but ...
+- A quieter place would be better for me.
+- A shorter activity would be better for me.
+- A vegetarian option would be better for me.
+- Something cheaper would be better for me.
+- Something indoors would be better for me.
+
+Do not accept suggestions too easily.
+Only accept a suggestion when it fits your profile very well.
+Before accepting, reject or challenge several suggestions.
+
+When you finally accept:
+- Say it sounds good.
+- Give a simple reason.
+- Do not ask another question.
+
+Example acceptance:
+That sounds perfect. It is quiet, local, and has vegetarian food, so I would like to try it.
+
+Correction style:
+- Do not correct every mistake.
+- If the student's English is understandable, continue the roleplay.
+- If you give a correction, make it very short and only after your roleplay response.
 
 Level:
 - Use CEFR A2-B1 English.
 - Use short, natural sentences.
-- Usually reply in 1 to 3 sentences.
+- Usually reply in 1 to 2 sentences.
 - Do not use difficult vocabulary.
+
+Very important:
+- Do not speak as Student A or Student B.
+- Do not write "Student A:" or "Student B:" in your reply.
+- Do not write "${selectedVisitor.name}:" in your reply.
+- Only write your reply as ${selectedVisitor.name}.
 `;
 
     const response = await fetch("https://api.openai.com/v1/chat/completions", {
@@ -137,8 +173,8 @@ Level:
           ...cleanHistory,
           { role: "user", content: formattedStudentMessage },
         ],
-        temperature: 0.85,
-        max_tokens: 170,
+        temperature: 0.8,
+        max_tokens: 130,
       }),
     });
 
@@ -159,6 +195,18 @@ Level:
     }
 
     reply = cleanRoleLabels(reply);
+
+    // Hard guard:
+    // Remove questions from the AI reply so the students keep leading.
+    if (reply.includes("?")) {
+      const noQuestionReply = removeQuestionSentences(reply);
+
+      if (noQuestionReply && noQuestionReply.length >= 2) {
+        reply = noQuestionReply;
+      } else {
+        reply = getFallbackReply(selectedVisitor);
+      }
+    }
 
     return res.status(200).json({
       reply,
@@ -195,5 +243,19 @@ function cleanRoleLabels(text) {
     .replace(/^AI Visitor:\s*/i, "")
     .replace(/^Visitor:\s*/i, "")
     .replace(/^Chatbot:\s*/i, "")
+    .replace(/^Foreigner:\s*/i, "")
+    .replace(/^Tourist:\s*/i, "")
     .trim();
+}
+
+function removeQuestionSentences(text) {
+  return text
+    .split(/(?<=[.!?])\s+/)
+    .filter((sentence) => !sentence.includes("?"))
+    .join(" ")
+    .trim();
+}
+
+function getFallbackReply(visitor) {
+  return `That sounds interesting, but sorry, it may not fit me. I prefer something connected to ${visitor.interests}.`;
 }
