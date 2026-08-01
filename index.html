@@ -76,7 +76,7 @@
       font-weight: bold;
     }
 
-    .tutor-label {
+    .visitor-label {
       color: green;
       font-weight: bold;
     }
@@ -145,13 +145,14 @@
 
     <div class="button-row">
       <button id="startButton">Start Conversation</button>
+      <button id="newPersonButton">Try with another person</button>
     </div>
 
     <div id="taskBox"></div>
 
     <div id="chatBox">
       <div class="message">
-        <span class="tutor-label">AI Visitor:</span>
+        <span class="visitor-label">Visitor:</span>
         Press Start Conversation to begin.
       </div>
     </div>
@@ -167,6 +168,7 @@
 
   <script>
     const startButton = document.getElementById("startButton");
+    const newPersonButton = document.getElementById("newPersonButton");
     const taskBox = document.getElementById("taskBox");
     const chatBox = document.getElementById("chatBox");
     const studentAButton = document.getElementById("studentAButton");
@@ -213,10 +215,27 @@
         interests: "festivals, dancing, sweets, and meeting people",
         dislikes: "quiet museums, early mornings, and rainy weather",
         constraints: "wants something lively but not too expensive"
+      },
+      {
+        name: "Oliver",
+        country: "Canada",
+        personality: "friendly but sensitive",
+        interests: "snow, coffee, bookstores, and local neighborhoods",
+        dislikes: "very spicy food, loud nightlife, and expensive shopping",
+        constraints: "likes relaxed local experiences and dislikes noisy places"
+      },
+      {
+        name: "Emma",
+        country: "Australia",
+        personality: "cheerful but particular",
+        interests: "animals, beaches, desserts, and unusual experiences",
+        dislikes: "cold weather, long train rides, and formal restaurants",
+        constraints: "wants something fun, casual, and easy to understand"
       }
     ];
 
     let selectedVisitor = null;
+    let previousVisitorName = null;
     let history = [];
 
     let recognition = null;
@@ -242,6 +261,23 @@
       studentBButton.disabled = !enabled;
     }
 
+    function getVisitorLabel() {
+      return selectedVisitor?.name || "Visitor";
+    }
+
+    function chooseRandomVisitor() {
+      let newVisitor = visitors[Math.floor(Math.random() * visitors.length)];
+
+      if (visitors.length > 1) {
+        while (newVisitor.name === previousVisitorName) {
+          newVisitor = visitors[Math.floor(Math.random() * visitors.length)];
+        }
+      }
+
+      previousVisitorName = newVisitor.name;
+      return newVisitor;
+    }
+
     function addMessage(role, text) {
       const div = document.createElement("div");
       div.className = "message";
@@ -255,8 +291,8 @@
         label.className = "student-b-label";
         label.textContent = "Student B: ";
       } else {
-        label.className = "tutor-label";
-        label.textContent = "AI Visitor: ";
+        label.className = "visitor-label";
+        label.textContent = `${getVisitorLabel()}: `;
       }
 
       const content = document.createElement("span");
@@ -276,8 +312,8 @@
       div.className = "message";
 
       const label = document.createElement("span");
-      label.className = "tutor-label";
-      label.textContent = "AI Visitor: ";
+      label.className = "visitor-label";
+      label.textContent = `${getVisitorLabel()}: `;
 
       const content = document.createElement("span");
       content.textContent = firstMessage;
@@ -287,16 +323,14 @@
       chatBox.appendChild(div);
     }
 
-    function startConversation() {
-      history = [];
-      selectedVisitor = visitors[Math.floor(Math.random() * visitors.length)];
-
-      startButton.classList.add("start-active");
-
+    function showTask() {
       taskBox.style.display = "block";
       taskBox.textContent =
 `Task:
 You are talking to a foreign visitor in Japan.
+
+Visitor:
+${selectedVisitor.name} from ${selectedVisitor.country}
 
 Your goal:
 1. Ask the visitor about their interests.
@@ -313,13 +347,45 @@ Useful phrases:
 - How about ...?
 - That might be difficult, but maybe you could try ...
 - In that case, I suggest ...`;
+    }
 
-      resetChat("Hi! I'm visiting Japan and I want some ideas for things to do.");
+    function startConversation() {
+      history = [];
+      selectedVisitor = chooseRandomVisitor();
+
+      startButton.classList.add("start-active");
+
+      showTask();
+      resetChat(`Hi! I'm ${selectedVisitor.name} from ${selectedVisitor.country}. I'm visiting Japan and I want some ideas for things to do.`);
+
       setStudentButtonsEnabled(true);
-      setStatus("Conversation ready.");
+      setStatus(`Conversation ready with ${selectedVisitor.name}.`);
+    }
+
+    function tryAnotherPerson() {
+      if (currentAudio) {
+        currentAudio.pause();
+        currentAudio = null;
+      }
+
+      if (recognition && isListening) {
+        recognition.stop();
+      }
+
+      history = [];
+      selectedVisitor = chooseRandomVisitor();
+
+      startButton.classList.add("start-active");
+
+      showTask();
+      resetChat(`Hi! I'm ${selectedVisitor.name} from ${selectedVisitor.country}. I'm visiting Japan and I want some different ideas for things to do.`);
+
+      setStudentButtonsEnabled(true);
+      setStatus(`New conversation ready with ${selectedVisitor.name}.`);
     }
 
     startButton.addEventListener("click", startConversation);
+    newPersonButton.addEventListener("click", tryAnotherPerson);
 
     async function sendMessage(speaker, userMessage) {
       if (!selectedVisitor) {
@@ -331,7 +397,7 @@ Useful phrases:
 
       isWaiting = true;
       setStudentButtonsEnabled(false);
-      setStatus("AI visitor is thinking...");
+      setStatus(`${getVisitorLabel()} is thinking...`);
 
       addMessage(speaker, userMessage);
 
@@ -370,7 +436,7 @@ Useful phrases:
 
       } catch (error) {
         console.error("Frontend error:", error);
-        addMessage("AI Visitor", "Sorry, something went wrong.");
+        addMessage("Visitor", "Sorry, something went wrong.");
         setStatus("Error: " + error.message);
       } finally {
         isWaiting = false;
@@ -383,7 +449,7 @@ Useful phrases:
 
       function showTextOnce() {
         if (!textShown) {
-          addMessage("AI Visitor", text);
+          addMessage("Visitor", text);
           textShown = true;
         }
       }
